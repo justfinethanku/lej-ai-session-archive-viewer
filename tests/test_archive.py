@@ -114,8 +114,6 @@ class ArchiveTests(unittest.TestCase):
     def test_snapshot_expiry_spares_unrelated_files(self):
         cache=self.store.cache;db=self.t3_source()
         self.configure('t3',db)
-        # Unrelated files that only look like snapshots: a 16-character SQLite/JSON pair,
-        # a marker naming another path, and a snapshot-* folder holding a database.
         (cache/'abcdefabcdefabcd.sqlite').write_bytes(b'unrelated');(cache/'abcdefabcdefabcd.json').write_text('{"not": "ours"}')
         (cache/'0123456789abcdef.sqlite').write_bytes(b'unrelated');(cache/'0123456789abcdef.json').write_text(json.dumps(['/elsewhere/other.sqlite',[]]))
         (cache/'snapshot-keep').mkdir();(cache/'snapshot-keep/original.sqlite').write_bytes(b'unrelated')

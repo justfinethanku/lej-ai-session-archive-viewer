@@ -1,0 +1,8 @@
+{
+  "description": "Per-file ceiling for non-directive comments: N means at most N comments and N lines; [C, L] means at most C comments and L lines. Files omitted default to 0.",
+  "files": {
+    "sources.py": 4,
+    "static/style.css": 1,
+    "viewer.py": 4
+  }
+}
