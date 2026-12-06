@@ -184,7 +184,6 @@ def build(home):
                         [{'role': role, 'message': {'content': [{'type': 'text', 'text': body}]}}
                          for role, body in steps if role != 'tool'])
 
-    # T3 Code: one database. The first thread hands two pieces of work to child threads.
     db = home / '.t3/userdata/statev2.sqlite'
     db.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(db)
@@ -219,9 +218,8 @@ def build(home):
     write_jsonl(home / '.codex/history.jsonl',
                 [{'session_id': 'demo-history', 'ts': int((START + timedelta(days=9 * i)).timestamp()), 'text': t + '.'}
                  for i, (t, _) in enumerate(PROJECTS['recipe-box'])])
-    (home / '.gemini').mkdir(parents=True, exist_ok=True)   # shows the "found, not yet supported" state
+    (home / '.gemini').mkdir(parents=True, exist_ok=True)
 
-    # Official-export-shaped ZIPs, ready for the Import flow.
     downloads = home / 'Downloads'
     downloads.mkdir(parents=True, exist_ok=True)
     day = START + timedelta(days=40)
@@ -270,7 +268,6 @@ def main():
     print(f'Demo files: {root}\nExport ZIPs to try the import flow: {home / "Downloads"}', flush=True)
     if a.build_only:
         return
-    # Index once before serving, so the demo opens with sessions already there.
     if not a.first_run:
         sys.path.insert(0, str(REPO))
         import viewer

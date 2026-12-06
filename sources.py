@@ -190,7 +190,6 @@ class SourceMethods:
         self.tag_dirty.add(sid)
 
     def refresh_sources(self):
-        # Disabled sources disappear immediately on refresh, including their searchable text.
         with self.connect() as c:
             c.execute('DELETE FROM blocks');c.execute('DELETE FROM sessions');c.execute('DELETE FROM files');c.execute('DELETE FROM tags')
         self.primary_codex = set()
@@ -232,7 +231,6 @@ class SourceMethods:
                         d=dict(r);meta[d['id']]=dict(title=d.get('title',''),project=d.get('cwd',''),start=millis(d['created_at_ms']) if d.get('created_at_ms') else __import__('viewer').stamp(d.get('created_at')),end=millis(d['updated_at_ms']) if d.get('updated_at_ms') else __import__('viewer').stamp(d.get('updated_at')),model=d.get('model') or d.get('model_provider') or '')
                         if d.get('attached_thread_parent_id'): parents[d['id']]=d['attached_thread_parent_id']
                 if 'thread_spawn_edges' in ts: parents.update((r['child_thread_id'],r['parent_thread_id']) for r in c.execute('SELECT * FROM thread_spawn_edges'))
-        # Later version files take precedence per thread; realtime and turn items merge by item ID.
         locations = {}
         for db in sorted(root.glob('thread_history_*.sqlite'), key=version):
             with database(db,self.cache) as c:
@@ -350,7 +348,6 @@ class SourceMethods:
                             tool=isinstance(part,dict) and part.get('type') in ('tool_use','tool_result')
                             yield block(part,'user' if m.get('sender')=='human' else 'assistant',stamp(m.get('created_at')),tool=tool)
                 else:
-                    # Preserve all export branches once; do not silently discard alternate answers.
                     nodes=conversation.get('mapping',{})
                     msgs=[n.get('message') for n in nodes.values() if n.get('message')]
                     for m in sorted(msgs,key=lambda m:m.get('create_time') or 0):

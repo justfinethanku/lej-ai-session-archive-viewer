@@ -33,3 +33,7 @@ Not checked: Windows, Safari and Firefox, and a screen reader. The first-index p
 Status: tested; see verification.md.
 
 Scan every repository file, excluding Git internals and ignored bytecode. Check personal home paths, emails, API token prefixes and private/client names, including names from any private predecessor configuration. Do not copy the private name list into this repository or print matched secrets. Review every at-sign match: Python decorators, CSS media queries and GitHub Action version refs are expected. Review staged file names and sizes, confirm all test data is synthetic, inspect the root commit, verify no remotes, and check that caches/indexes/exports are absent. A scan is evidence, not a guarantee of secret redaction.
+
+## Comment ratchet
+
+Verified December 6, 2026 with `python3 -B -m unittest discover -s tests -v` (30 tests passing on Linux, Python 3.12), `python3 -B tools/comment_ratchet.py`, `python3 -B -m py_compile`, and `node --check static/app.js`. `.comment-ratchet.json` enforces zero non-directive comments for new/unlisted files and caps kept one-line decision records by both comment count and line count.

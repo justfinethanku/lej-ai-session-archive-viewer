@@ -1,7 +1,3 @@
-/* LEJ AI Session Archive Viewer: browser side.
-   Talks only to this app's own JSON routes. Session text is always inserted
-   as text nodes, never as HTML. */
-
 const $ = id => document.getElementById(id);
 const NARROW = matchMedia('(max-width: 900px)');
 const APPS = {
@@ -25,8 +21,6 @@ const state = {
   blockStart: 0, blockPage: 0, blockTotal: 0, run: null, day: '',
   found: null, config: null, saved: '', tagRows: [], expected: {}, firstRun: false, justSaved: false,
 };
-
-/* ---------- small helpers ---------- */
 
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -63,7 +57,6 @@ function took(seconds) {
   if (seconds == null) return '';
   return seconds < 90 ? Math.max(1, Math.round(seconds)) + ' seconds' : Math.round(seconds / 60) + ' minutes';
 }
-/* Titles are often a whole first prompt. Show the first line, cut to a sane length. */
 function title(s) {
   const line = String(s.title || '').split('\n').map(x => x.trim()).find(Boolean) || 'Untitled session';
   return line.length > 150 ? line.slice(0, 147).trimEnd() + '…' : line;
@@ -99,8 +92,6 @@ function friendly(message) {
   return known[message] || message;
 }
 
-/* ---------- status: one honest line, details on click ---------- */
-
 const total = () => Object.values(state.status?.counts || {}).reduce((a, b) => a + b, 0);
 const expectedTotal = () => Object.values(state.expected).reduce((a, b) => a + b, 0);
 
@@ -128,7 +119,7 @@ async function pollStatus() {
     fillFilters();
     listing();
   }
-  if (wasBusy && !d.busy) loadSources(); // counts may have changed
+  if (wasBusy && !d.busy) loadSources();
   setTimeout(pollStatus, d.busy ? 1500 : 4000);
 }
 
@@ -184,10 +175,7 @@ $('refresh').onclick = async () => {
   catch (e) { $('phaseNote').textContent = e.message; }
 };
 
-/* ---------- routing ---------- */
-
 function firstRoute() {
-  // A new install has nothing indexed and nothing running: start on Sources.
   if (!location.hash && !total() && !state.status.busy) { state.firstRun = true; location.replace('#/sources'); }
   route();
 }
@@ -206,8 +194,6 @@ function route() {
   if (!id) { state.current = ''; state.session = null; state.sessionRequest++; welcome(); markCurrent(); }
 }
 addEventListener('hashchange', route);
-
-/* ---------- session list ---------- */
 
 function filters() {
   const p = new URLSearchParams;
@@ -316,7 +302,6 @@ $('reset').onclick = resetFilters;
 $('prev').onclick = () => { state.page--; listing(true); document.querySelector('aside').scrollTop = 0; };
 $('next').onclick = () => { state.page++; listing(true); document.querySelector('aside').scrollTop = 0; };
 
-/* Folder filter: a type-to-narrow box, because an archive can hold thousands of folders. */
 const menu = $('projectList');
 function projectMenu(open) {
   const words = $('project').value.trim().toLowerCase();
@@ -350,8 +335,6 @@ $('project').onkeydown = e => {
   else if (e.key === 'Escape') { projectMenu(false); $('project').blur(); }
 };
 menu.onmousedown = e => { const li = e.target.closest('[role=option]'); if (li) chooseProject(li.dataset.value); };
-
-/* ---------- reader ---------- */
 
 function welcome() {
   if (state.current) return;
@@ -445,7 +428,6 @@ function neighbors() {
     card(state.sessions[at + 1], chain ? 'Later in this chain →' : 'Next in the list →')]));
 }
 
-/* Put text into el. Marks search matches. Never parses HTML. */
 function put(el, text, q) {
   if (!q) return el.append(text);
   let from = 0;
@@ -455,7 +437,6 @@ function put(el, text, q) {
   }
   el.append(text.slice(from));
 }
-/* Headings and **bold** read as bold. The markers are dropped; the words stay text. */
 function rich(el, text, q) {
   const marks = /^(#{1,4}) +(\S.*)$|\*\*([^*\n]+)\*\*/gm;
   let from = 0, m;
@@ -468,7 +449,6 @@ function rich(el, text, q) {
   }
   put(el, text.slice(from), q);
 }
-/* Message text stays text. Fenced code and `inline code` get a code face. */
 function body(text, q) {
   const el = h('div', { class: 'body' });
   const parts = text.split(/```([^\n`]*)\n([\s\S]*?)(?:\n?```|$)/g);
@@ -496,7 +476,6 @@ function expandMessage(el) {
   el.nextElementSibling.remove();
 }
 
-/* Tool records come in many shapes. Pull out a name and one useful line; keep the rest a click away. */
 const TOOL_TYPES = { commandExecution: 'Command', command_execution: 'Command', fileChange: 'File change', file_change: 'File change',
   webSearch: 'Web search', mcpToolCall: 'Tool', dynamic_tool: 'Tool', reasoning: 'Reasoning', summary_text: 'Reasoning',
   tool_result: 'Result', function_call_output: 'Result', custom_tool_call_output: 'Result', checkpoint: 'Checkpoint',
@@ -509,13 +488,12 @@ function firstText(v, depth = 0) {
   for (const k of ['command', 'file_path', 'path', 'query', 'pattern', 'url', 'description', 'prompt', 'text', 'output', 'content', 'result', 'summary'])
     if (v[k] != null) { const t = firstText(v[k], depth + 1); if (t) return t; }
   if (depth) return '';
-  // Nothing familiar: show the first short values so the line still says something.
   return Object.entries(v).filter(([k, x]) => (typeof x === 'string' && x) || typeof x === 'number').slice(0, 3).map(([k, x]) => k + ': ' + x).join(', ');
 }
 function describeTool(text) {
   let d;
   const trimmed = text.trim();
-  if (text.length < 400000 && /^[[{]/.test(trimmed)) { try { d = JSON.parse(trimmed); } catch { /* plain text */ } }
+  if (text.length < 400000 && /^[[{]/.test(trimmed)) { try { d = JSON.parse(trimmed); } catch {} }
   if (d === undefined) return { name: 'Output', detail: oneLine(text.slice(0, 400)), main: text };
   const item = Array.isArray(d) ? d[0] : d;
   if (!item || typeof item !== 'object') return { name: 'Tool', detail: oneLine(trimmed.slice(0, 400)), main: text };
@@ -524,7 +502,7 @@ function describeTool(text) {
   let name = result ? 'Result' : item.name || item.tool || item.toolName || item.title || TOOL_TYPES[type] || 'Tool';
   if (Array.isArray(d) && d.length > 1) name += ' +' + (d.length - 1);
   let args = item.input ?? item.arguments ?? item.state?.input;
-  if (typeof args === 'string' && /^[[{]/.test(args.trim())) { try { args = JSON.parse(args); } catch { /* keep string */ } }
+  if (typeof args === 'string' && /^[[{]/.test(args.trim())) { try { args = JSON.parse(args); } catch {} }
   const out = firstText(item.aggregatedOutput ?? item.output ?? item.result ?? item.content ?? item.state?.output ?? item.state?.result ?? item.text ?? item.diffStr);
   const call = firstText(item.command ?? args ?? item.query ?? item.fileName);
   const main = [call && out ? '$ ' + call : call, out].filter(Boolean).join('\n\n');
@@ -551,7 +529,6 @@ function toolEl(b, q) {
   el.info = info;
   return el;
 }
-/* Close the current run of tool steps. Long runs fold into one line. */
 function endRun() {
   const run = state.run;
   state.run = null;
@@ -655,8 +632,6 @@ function revealMatch(next) {
   next.scrollIntoView({ block: 'center' });
 }
 
-/* ---------- keyboard ---------- */
-
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { togglePanel(false); if (e.target === $('q') && $('q').value) { $('q').value = ''; listing(); } return; }
   const inList = e.target.closest?.('.row');
@@ -675,8 +650,6 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* ---------- sources, folders, imports, tags ---------- */
-
 const snapshot = () => JSON.stringify([state.config?.sources, state.tagRows]);
 const dirty = () => !!state.config && snapshot() !== state.saved;
 const isCustom = s => !/^\d+$/.test(String(s.id));
@@ -685,7 +658,7 @@ async function loadSources() {
   let d;
   try { d = await api('/api/sources'); }
   catch (e) { $('sourcesError').textContent = e.message; $('sourcesLoading').hidden = true; return; }
-  const keep = dirty(); // don't throw away edits because a background check came back
+  const keep = dirty();
   state.found = d;
   state.expected = {};
   for (const s of d.sources) if (s.enabled && s.supported && s.count) state.expected[s.kind] = (state.expected[s.kind] || 0) + s.count;
@@ -854,7 +827,6 @@ $('saveSources').onclick = async () => {
     $('settingsError').textContent = e.message;
     return $('settingsError').scrollIntoView({ block: 'center' });
   }
-  // Work out what to expect from what was already counted, in case the next check is slow.
   const found = Object.fromEntries((state.found?.sources || []).map(s => [s.id, s]));
   state.expected = {};
   for (const s of state.config.sources) if (s.enabled && found[s.id]?.count) state.expected[s.kind] = (state.expected[s.kind] || 0) + found[s.id].count;
@@ -869,8 +841,6 @@ $('saveSources').onclick = async () => {
   setTimeout(() => { state.justSaved = false; syncSaveBar(); }, 5000);
 };
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
-
-/* ---------- start ---------- */
 
 welcome();
 pollStatus();

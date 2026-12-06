@@ -195,7 +195,6 @@ def snapshot(source, cache):
             before = [signature(p) for p in sources]
             for src, dst in zip(sources, [dest, Path(str(dest) + '-wal')]):
                 if src.exists():
-                    # APFS clone is fast and consumes only changed blocks.
                     result = subprocess.run(['cp', '-c', str(src), str(dst)], capture_output=True) if sys.platform == 'darwin' else None
                     if result is None or result.returncode:
                         shutil.copyfile(src, dst)
@@ -209,7 +208,6 @@ def snapshot(source, cache):
                 marker.write_text(json.dumps([str(source), after]))
                 return target
         finally:
-            # The staging folder is this call's own; remove it on every path, errors included.
             shutil.rmtree(staging, ignore_errors=True)
     raise RuntimeError('Database kept changing during snapshot; retry refresh. Existing index remains available.')
 
@@ -443,7 +441,6 @@ class Store(SourceMethods):
                         self.add_block(c, sid, {'role': 'tool', 'kind': 'tool', 'time': p.get('startedAt') or item['updated_at'],
                                               'model': '', 'text': text_content(p)})
                     c.execute('INSERT OR REPLACE INTO files VALUES(?,?,?)', (key, sig, sid))
-            # Probe native FTS. The cache index includes helper/tool text missing from it.
             try:
                 src.execute('SELECT rowid FROM '+PREFIX+'message_search WHERE text MATCH ? LIMIT 1', ('"session"',)).fetchall()
                 self.status['native_fts'] = True
@@ -541,7 +538,6 @@ class Handler(BaseHTTPRequestHandler):
             elif parsed.path == '/api/sources':
                 result = self.server.store.discovery()
             elif parsed.path.startswith('/static/'):
-                # Serve only files that ship in static/, matched by exact name.
                 name = parsed.path[len('/static/'):]
                 bundled = {f.relative_to(APP/'static').as_posix(): f for f in (APP/'static').rglob('*') if f.suffix in STATIC_TYPES}
                 if name not in bundled:
