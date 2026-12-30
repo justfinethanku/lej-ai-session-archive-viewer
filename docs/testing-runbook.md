@@ -37,3 +37,7 @@ Scan every repository file, excluding Git internals and ignored bytecode. Check 
 ## Comment ratchet
 
 Verified December 6, 2026 with `python3 -B -m unittest discover -s tests -v` (30 tests passing on Linux, Python 3.12), `python3 -B tools/comment_ratchet.py`, `python3 -B -m py_compile`, and `node --check static/app.js`. `.comment-ratchet.json` enforces zero non-directive comments for new/unlisted files and caps kept one-line decision records by both comment count and line count.
+
+## Pull request checks, 2026-12-30
+
+On Linux ARM64, Python unittest discovery ran 33 tests and reported `OK`. Run `node --test .github/check-changelog.test.mjs` for the separate changelog check. Its fixtures use temporary Git repositories.
